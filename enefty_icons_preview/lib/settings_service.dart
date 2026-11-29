@@ -1,5 +1,5 @@
 import 'package:dart_helper_utils/dart_helper_utils.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Service for managing application settings with persistence
@@ -55,16 +55,6 @@ class SettingsService {
 
     // Load copy mode
     copyModeNotifier.value = _sf!.getBool(_copyModeKey) ?? true;
-  }
-
-  /// Sets the app theme mode
-  void setThemeMode(ThemeMode mode) {
-    themeMode.value = mode;
-  }
-
-  /// Sets the copy mode (true for name-only, false for widget code)
-  void setCopyMode(bool isNameMode) {
-    copyModeNotifier.value = isNameMode;
   }
 
   /// Sets the view mode (true for grid, false for list)

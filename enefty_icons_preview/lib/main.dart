@@ -1,14 +1,14 @@
 import 'dart:async';
 
+import 'package:dart_helper_utils/dart_helper_utils.dart';
 import 'package:enefty_icons/enefty_icons.dart';
+import 'package:enefty_icons/enefty_icons_catalog.dart';
+import 'package:enefty_icons_preview/icon_model.dart';
 import 'package:enefty_icons_preview/settings_service.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_helper_utils/flutter_helper_utils.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
-
-import 'icon_model.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,8 +28,9 @@ class _AppRootState extends State<AppRoot> {
 
   @override
   Widget build(BuildContext context) {
-    return _settings.themeMode.builder((mode) {
-      return MaterialApp(
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: _settings.themeMode,
+      builder: (context, mode, child) => MaterialApp(
         title: 'Enefty Icons',
         themeMode: mode,
         theme: ThemeData.light(useMaterial3: true).copyWith(
@@ -43,8 +44,8 @@ class _AppRootState extends State<AppRoot> {
         ),
         home: const IconsPreviewPage(),
         debugShowCheckedModeBanner: false,
-      );
-    });
+      ),
+    );
   }
 }
 
@@ -62,9 +63,6 @@ class _IconsPreviewPageState extends State<IconsPreviewPage> {
   /// Controller for the search TextField.
   final TextEditingController _searchController = TextEditingController();
 
-  /// All available icons from the IconModel.
-  final List<IconModel> _allIcons = IconModel.icons;
-
   /// Icons filtered according to the current search query.
   late List<_RankedIconModel> _filteredIcons;
 
@@ -75,7 +73,7 @@ class _IconsPreviewPageState extends State<IconsPreviewPage> {
   SimilarityAlgorithm _currentAlgorithm = SimilarityAlgorithm.jaroWinkler;
 
   // Configuration for string similarity
-  final StringSimilarityConfig _similarityConfig = StringSimilarityConfig(
+  static const _similarityConfig = StringSimilarityConfig(
     toLowerCase: true,
     removeAccents: true,
     trimWhitespace: true,
@@ -89,7 +87,7 @@ class _IconsPreviewPageState extends State<IconsPreviewPage> {
   void initState() {
     super.initState();
     _filteredIcons =
-        _allIcons.map((icon) => _RankedIconModel(icon, 1.0)).toList();
+        eneftyIconCatalog.map((icon) => _RankedIconModel(icon, 1.0)).toList();
     _loadSettings();
   }
 
@@ -164,14 +162,14 @@ class _IconsPreviewPageState extends State<IconsPreviewPage> {
           Icon(
             EneftyIcons.search_normal_outline,
             size: 64,
-            color: Colors.grey.setOpacity(0.5),
+            color: Colors.grey.withValues(alpha: 0.5),
           ),
           const SizedBox(height: 16),
           Text(
             'No icons found matching "${_searchController.text}"',
             style: TextStyle(
               fontSize: 18,
-              color: Colors.grey.setOpacity(0.8),
+              color: Colors.grey.withValues(alpha: 0.8),
             ),
           ),
           const SizedBox(height: 8),
@@ -192,10 +190,10 @@ class _IconsPreviewPageState extends State<IconsPreviewPage> {
     return TextField(
       controller: _searchController,
       autofocus: true,
-      decoration: InputDecoration(
+      decoration: const InputDecoration(
         hintText: 'Search icons...',
         border: InputBorder.none,
-        hintStyle: const TextStyle(color: Colors.white70),
+        hintStyle: TextStyle(color: Colors.white70),
       ),
       style: const TextStyle(color: Colors.white),
       onChanged: _filterIcons,
@@ -226,15 +224,23 @@ class _IconsPreviewPageState extends State<IconsPreviewPage> {
 
   /// An [IconButton] that toggles between Dark and Light modes.
   Widget _buildThemeToggle() {
-    return _settings.themeMode.builder((mode) {
-      final isDark = mode.getBrightness(context).isDark;
-      return IconButton(
-        icon: Icon(isDark ? Icons.dark_mode : Icons.light_mode),
-        onPressed: () =>
-            _settings.setThemeMode(isDark ? ThemeMode.light : ThemeMode.dark),
-        tooltip: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
-      );
-    });
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: _settings.themeMode,
+      builder: (context, mode, child) {
+        final isDark = switch (mode) {
+          ThemeMode.dark => true,
+          ThemeMode.light => false,
+          ThemeMode.system =>
+            MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+        };
+        return IconButton(
+          icon: Icon(isDark ? Icons.dark_mode : Icons.light_mode),
+          onPressed: () => _settings.themeMode.value =
+              isDark ? ThemeMode.light : ThemeMode.dark,
+          tooltip: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode',
+        );
+      },
+    );
   }
 
   /// A bar with search options like algorithm selection and threshold
@@ -263,6 +269,7 @@ class _IconsPreviewPageState extends State<IconsPreviewPage> {
           Expanded(
             flex: 2,
             child: DropdownButtonFormField<SimilarityAlgorithm>(
+              isExpanded: true,
               decoration: InputDecoration(
                 labelText: 'Algorithm',
                 border: OutlineInputBorder(
@@ -274,7 +281,10 @@ class _IconsPreviewPageState extends State<IconsPreviewPage> {
               items: SimilarityAlgorithm.values.map((algorithm) {
                 return DropdownMenuItem(
                   value: algorithm,
-                  child: Text(_algorithmToString(algorithm)),
+                  child: Text(
+                    _algorithmToString(algorithm),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 );
               }).toList(),
               onChanged: (value) {
@@ -323,8 +333,9 @@ class _IconsPreviewPageState extends State<IconsPreviewPage> {
 
   /// A toggle switch to indicate if we copy just the icon name or the widget snippet.
   Widget _buildCopyModeToggle() {
-    return _settings.copyModeNotifier.builder((isNameMode) {
-      return Padding(
+    return ValueListenableBuilder<bool>(
+      valueListenable: _settings.copyModeNotifier,
+      builder: (context, isNameMode, child) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           children: [
@@ -334,7 +345,7 @@ class _IconsPreviewPageState extends State<IconsPreviewPage> {
               label: const Text('Name'),
               selected: isNameMode,
               onSelected: (selected) {
-                if (selected) _settings.setCopyMode(true);
+                if (selected) _settings.copyModeNotifier.value = true;
               },
             ),
             const SizedBox(width: 8),
@@ -342,20 +353,20 @@ class _IconsPreviewPageState extends State<IconsPreviewPage> {
               label: const Text('Widget'),
               selected: !isNameMode,
               onSelected: (selected) {
-                if (selected) _settings.setCopyMode(false);
+                if (selected) _settings.copyModeNotifier.value = false;
               },
             ),
           ],
         ),
-      );
-    });
+      ),
+    );
   }
 
   /// Builds the grid of icons as cards with copy functionality.
   Widget _buildIconsGrid() {
     return GridView.builder(
       padding: const EdgeInsets.all(16),
-      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 250,
         childAspectRatio: 1,
         crossAxisSpacing: 16,
@@ -401,15 +412,16 @@ class _IconsPreviewPageState extends State<IconsPreviewPage> {
 
     if (trimmedQuery.isEmpty) {
       setState(() {
-        _filteredIcons =
-            _allIcons.map((icon) => _RankedIconModel(icon, 1.0)).toList();
+        _filteredIcons = eneftyIconCatalog
+            .map((icon) => _RankedIconModel(icon, 1.0))
+            .toList();
       });
       return;
     }
 
     final searchWords = trimmedQuery.split(RegExp(r'\s+'));
 
-    final rankedIcons = _allIcons.map((icon) {
+    final rankedIcons = eneftyIconCatalog.map((icon) {
       final title = icon.title.toLowerCase();
 
       // Check for prefix matches first (highest priority)
@@ -530,7 +542,7 @@ class TileCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: color.setOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Icon(iconModel.icon, size: 36, color: color),
@@ -544,7 +556,7 @@ class TileCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
-          color: _getScoreColor().setOpacity(0.2),
+          color: _getScoreColor().withValues(alpha: 0.2),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
@@ -640,8 +652,13 @@ void _showCopyFeedback(
   bool isError = false,
 }) {
   final theme = Theme.of(context);
-  final isDesktopExperience = context.isDesktop || context.isDesktopWeb;
-  final bool isMobileExperience = context.isMobile || context.isMobileWeb;
+  final isDesktopExperience = switch (theme.platform) {
+    TargetPlatform.linux ||
+    TargetPlatform.macOS ||
+    TargetPlatform.windows =>
+      true,
+    _ => false,
+  };
 
   final Color baseAccent = color;
   late final Color backgroundColor;
@@ -653,25 +670,27 @@ void _showCopyFeedback(
     if (isError) {
       backgroundColor = theme.colorScheme.errorContainer;
       foregroundColor = theme.colorScheme.onErrorContainer;
-      shadowColor = theme.colorScheme.error.setOpacity(0.2);
+      shadowColor = theme.colorScheme.error.withValues(alpha: 0.2);
       iconData = Icons.error_outline;
     } else {
       backgroundColor = Color.alphaBlend(
-        baseAccent.setOpacity(0.14),
+        baseAccent.withValues(alpha: 0.14),
         theme.colorScheme.surface,
       );
       foregroundColor = theme.colorScheme.onSurface;
-      shadowColor = baseAccent.setOpacity(0.26);
+      shadowColor = baseAccent.withValues(alpha: 0.26);
       iconData = Icons.check_circle_outline;
     }
   } else {
     backgroundColor = baseAccent;
-    foregroundColor = backgroundColor.contrastColor();
-    shadowColor = baseAccent.setOpacity(0.28);
+    foregroundColor = backgroundColor.computeLuminance() > 0.179
+        ? Colors.black
+        : Colors.white;
+    shadowColor = baseAccent.withValues(alpha: 0.28);
     iconData = isError ? Icons.error_outline : Icons.check_circle_outline;
   }
 
-  if (isDesktopExperience && !isMobileExperience) {
+  if (isDesktopExperience) {
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
 
@@ -893,12 +912,12 @@ class IconGridTile extends StatelessWidget {
                 color: color,
               ),
               const SizedBox(height: 4),
-              Row(
+              const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(EneftyIcons.copy_outline, size: 16),
-                  const SizedBox(width: 4),
-                  const Text('Tap to copy', style: TextStyle(fontSize: 12)),
+                  SizedBox(width: 4),
+                  Text('Tap to copy', style: TextStyle(fontSize: 12)),
                 ],
               ),
             ],
@@ -915,7 +934,7 @@ class IconGridTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
-          color: _getScoreColor().setOpacity(0.2),
+          color: _getScoreColor().withValues(alpha: 0.2),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(

@@ -1,8 +1,7 @@
 name: enefty_icons
 description: Flutter repository that contains Enefty Icon Pack. Enefty is an asset repo containing a set of icon assets made by Pickolab Studio and Licensed under CC BY 4.0
 repository: https://github.com/omar-hanafy/enefty_icons
-version: 1.0.10
-
+version: 1.1.0
 
 environment:
   sdk: '>=3.1.0 <4.0.0'
@@ -13,9 +12,10 @@ dependencies:
 
 dev_dependencies:
   flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
 
 flutter:
-  uses-material-design: true
   generate: true
   fonts:
     - family: EneftyIcons

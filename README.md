@@ -16,26 +16,34 @@ Click the image to view a live demo on the [Enefty Icons website](https://omar-h
 
 [![pub package](https://img.shields.io/pub/v/enefty_icons)](https://pub.dev/packages/enefty_icons)
 
-To install the package, add the following line to your `pubspec.yaml`:
+Run this command in your Flutter app.
 
-```yaml
-dependencies:
-  enefty_icons: ^1.0.10
+```sh
+flutter pub add enefty_icons
 ```
 
-### Example Usage
+### Display an icon
 
-1. **Import the package**
+```dart
+import 'package:enefty_icons/enefty_icons.dart';
+import 'package:flutter/widgets.dart';
 
-   ```dart
-   import 'package:enefty_icons/enefty_icons.dart';
-   ```
+const peopleIcon = Icon(EneftyIcons.people_outline);
+```
 
-2. **Use the icons**
+### Browse the catalog
 
-   ```dart
-   Icon(EneftyIcons.people_outline),
-   ```
+For an icon picker or search field, import the catalog. Each entry pairs the exact
+Dart constant name with its `IconData`. The list is read-only. Using the full
+catalog retains all of its glyphs in a release build.
+
+```dart
+import 'package:enefty_icons/enefty_icons_catalog.dart';
+
+final arrows = eneftyIconCatalog.where(
+  (entry) => entry.title.startsWith('arrow_left'),
+);
+```
 
 ## Reporting Issues
 

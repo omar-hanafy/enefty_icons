@@ -122,13 +122,6 @@
         }
     </style>
 
-    <!-- Flutter initialization script (deferred) -->
-    <script defer src="flutter.js"></script>
-
-    <!-- This value is injected by flutter build, do not touch -->
-    <script>
-        const serviceWorkerVersion = null;
-    </script>
 </head>
 <body>
 <!-- Splash Screen Container with an ID for easy removal -->
@@ -138,26 +131,12 @@
     <div class="loading-text">Loading Enefty Icons...</div>
 </div>
 
-<!-- Flutter App Initialization -->
 <script>
-    window.addEventListener('load', function(ev) {
-      _flutter.loader.loadEntrypoint({
-        serviceWorker: {
-          serviceWorkerVersion: serviceWorkerVersion,
-        },
-        onEntrypointLoaded: function(engineInitializer) {
-          engineInitializer.initializeEngine().then(function(appRunner) {
-            appRunner.runApp();
-            // Remove the splash screen after the app starts
-            var splash = document.getElementById('splash');
-            if (splash) {
-              splash.remove();
-            }
-          });
-        }
-      });
-    });
+    window.addEventListener('flutter-first-frame', function() {
+        document.getElementById('splash')?.remove();
+    }, { once: true });
 </script>
+<script src="flutter_bootstrap.js" async></script>
 
 <!-- Light-mode detection moved here to ensure the body is loaded -->
 <script>

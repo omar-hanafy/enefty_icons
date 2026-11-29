@@ -1,0 +1,134 @@
+name: Package CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+
+      - name: Resolve package, example and gallery dependencies
+        run: |
+          flutter pub get --example
+          flutter pub get --directory enefty_icons_preview
+
+      - name: Check generated icon catalog
+        run: |
+          dart run tool/generate_catalog.dart
+          git diff --exit-code -- lib/src/icons/catalog_entries.g.dart
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Analyze
+        run: |
+          dart analyze --fatal-infos
+          flutter analyze --no-pub
+
+      - name: Test icons
+        run: flutter test --no-pub
+
+      - name: Test the single-icon example
+        working-directory: example
+        run: flutter test --no-pub
+
+      - name: Test gallery
+        working-directory: enefty_icons_preview
+        run: flutter test --no-pub
+
+      - name: Build the single-icon example
+        working-directory: example
+        shell: bash
+        run: |
+          set -o pipefail
+          build_log="$RUNNER_TEMP/example-web.log"
+          flutter build web --release --no-pub 2>&1 | tee "$build_log"
+          if grep -Fq "package:enefty_icons has \`uses-material-design: true\` set" "$build_log"; then
+            echo 'The icon package must build in apps that omit Material Icons.'
+            exit 1
+          fi
+          test -s build/web/flutter_bootstrap.js
+          grep -Eq "<script[^>]*[[:space:]]src=[\"']flutter_bootstrap[.]js[\"']" build/web/index.html
+          font=build/web/assets/packages/enefty_icons/lib/assets/fonts/icons/EneftyIcons.ttf
+          charset=$(fc-query --format '%{charset}' "$font")
+          if [[ "$charset" != ecab ]]; then
+            echo "Expected only U+ECAB for people_outline, got '$charset'."
+            exit 1
+          fi
+
+      - name: Verify the release tree is clean
+        run: |
+          if [[ -n $(git status --porcelain) ]]; then
+            git status --short
+            exit 1
+          fi
+
+      - name: Validate package archive
+        run: dart pub publish --dry-run
+
+      - name: Check package quality
+        run: |
+          dart pub global activate pana 0.23.14
+          pana --exit-code-threshold 0 .
+
+  android:
+    name: Build Android samples
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          channel: stable
+
+      - name: Select Java 17
+        run: |
+          echo "JAVA_HOME=${JAVA_HOME_17_X64:?}" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+
+      - name: Resolve package, example and gallery dependencies
+        run: |
+          flutter pub get --example
+          flutter pub get --directory enefty_icons_preview
+
+      - name: Build example APK
+        working-directory: example
+        run: |
+          flutter build apk --release --no-pub --target-platform android-arm64
+          test -s build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Build gallery APK
+        working-directory: enefty_icons_preview
+        run: |
+          flutter build apk --release --no-pub --target-platform android-arm64
+          test -s build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Check for build-generated source changes
+        run: |
+          git diff --exit-code HEAD
+          untracked=$(git ls-files --others --exclude-standard)
+          if [[ -n "$untracked" ]]; then
+            printf '%s\n' "$untracked"
+            exit 1
+          fi

@@ -1,3 +1,13 @@
+## Version 1.1.0
+
+- Restored missing strokes, arrowheads and cutouts in 45 glyphs, including `refresh_2_outline`, `close_bold` and `user_square_outline`. All icon names, codepoints and spacing are preserved.
+- Added `enefty_icons_catalog.dart` with a read-only list of all 1,760 icon names and their `IconData` for pickers and search.
+- Removed a spurious Material Icons build warning in apps that use only the Enefty font.
+- Corrected the icon API references and the package README links to the live gallery.
+- The gallery now reads its names and glyphs directly from the package. Its search algorithm selector fits narrower windows.
+- The live gallery now loads its WebAssembly build in supported browsers.
+- Updated the example and gallery Android projects for Flutter 3.50, Android Gradle Plugin 9.3 and Java 17. Both samples support Android API 24 and newer.
+
 ## Version 1.0.10
 
 - Added `matchTextDirection: true` to all directional arrow icons (`arrow_left_*`, `arrow_right_*`) for proper RTL/LTR support.
