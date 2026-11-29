@@ -11,10 +11,12 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # On Flutter 3.35, version 0.0.1 re-exports the SDK's Material library.
+  material_ui: '>=0.0.1 <2.0.0'
   flutter_svg: ^2.2.1
-  enefty_icons: ^1.0.8
+  enefty_icons:
+    path: ..
   dart_helper_utils: ^5.4.0
-  flutter_helper_utils: ^8.5.0
   url_launcher: ^6.3.2
   shared_preferences: ^2.5.3
 
